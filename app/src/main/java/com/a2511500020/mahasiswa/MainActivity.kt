@@ -80,6 +80,7 @@ class MainActivity : AppCompatActivity() {
                 if (response.isSuccessful) {
                     val list = response.body()?.data.orEmpty()
                     adapter.updateData(list)
+                    binding.tvHeader.text = "Data Mahasiswa (${list.size})"
 
                     if (list.isEmpty()) {
                         binding.tvEmpty.visibility = View.VISIBLE
