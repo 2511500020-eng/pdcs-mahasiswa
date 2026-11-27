@@ -1,4 +1,4 @@
-package com.example.myapplication // Sesuaikan dengan package kalian
+package com.a2511500020.mahasiswa
 
 import android.os.Bundle
 import android.view.View

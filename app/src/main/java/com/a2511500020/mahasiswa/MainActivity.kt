@@ -16,11 +16,23 @@ import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.IOException
 import java.net.SocketTimeoutException
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: MahasiswaAdapter
+
+    // Buka form, refresh jika form mengembalikan RESULT_OK
+    private val tambahLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            loadData()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,11 +57,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupActions() {
         binding.btnTambah.setOnClickListener {
-            Toast.makeText(
-                this,
-                "Form tambah dibahas di P11",
-                Toast.LENGTH_SHORT
-            ).show()
+            tambahLauncher.launch(
+                Intent(this, TambahMahasiswaActivity::class.java)
+            )
         }
 
         binding.btnCari.setOnClickListener {
