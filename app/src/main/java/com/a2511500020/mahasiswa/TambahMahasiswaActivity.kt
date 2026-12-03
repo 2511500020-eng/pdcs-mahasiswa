@@ -10,13 +10,25 @@ import com.a2511500020.mahasiswa.databinding.ActivityTambahMahasiswaBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import retrofit2.HttpException
 import java.io.IOException
 import java.net.SocketTimeoutException
+import retrofit2.Response
 
 class TambahMahasiswaActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityTambahMahasiswaBinding
+
+    private fun parseErrorMessage(response: Response<*>): String {
+        return try {
+            val row = response.errorBody()?.string()
+            if (row.isNullOrEmpty()) return response.message()
+            JSONObject(row).optString("message", response.message())
+        } catch (e : Exception) {
+            response.message()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
