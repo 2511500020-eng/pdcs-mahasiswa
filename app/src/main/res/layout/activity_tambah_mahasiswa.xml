@@ -44,19 +44,16 @@
             android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <com.google.android.material.textfield.TextInputLayout
+    <Spinner
+        android:id="@+id/spinnerJurusan"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="50dp"
         android:layout_marginTop="8dp"
-        android:hint="Jurusan ID (mis. 1 = TI, 2 = SI)">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/etJurusanId"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="number"
-            android:singleLine="true" />
-    </com.google.android.material.textfield.TextInputLayout>
+        android:background="@drawable/bg_spinner"
+        android:paddingStart="7dp"
+        android:paddingEnd="12dp"
+        android:spinnerMode="dropdown"
+        android:popupBackground="#FFFFFF" />
 
     <Button
         android:id="@+id/btnSimpan"

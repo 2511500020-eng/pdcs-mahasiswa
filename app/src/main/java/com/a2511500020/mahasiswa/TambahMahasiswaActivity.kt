@@ -15,10 +15,105 @@ import retrofit2.HttpException
 import java.io.IOException
 import java.net.SocketTimeoutException
 import retrofit2.Response
+import android.widget.ArrayAdapter
+import com.a2511500020.mahasiswa.model.Jurusan
 
 class TambahMahasiswaActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityTambahMahasiswaBinding
+
+    private var daftarJurusan: List<Jurusan> = emptyList()
+
+
+    private fun loadJurusan() {
+        lifecycleScope.launch {
+            try {
+                val response = ApiConfig.getApiService().getDaftarJurusan()
+
+                if (response.isSuccessful) {
+                    daftarJurusan = response.body()?.data.orEmpty()
+
+                    if (daftarJurusan.isNotEmpty()) {
+
+                        val namaJurusan = listOf("Pilih Jurusan") +
+                                daftarJurusan.map { it.namaJurusan }
+
+//                        val adapter = ArrayAdapter(
+//                            this@TambahMahasiswaActivity,
+//                            android.R.layout.simple_spinner_item,
+//                            namaJurusan
+//                        )
+
+                        val adapter = object : ArrayAdapter<String>(
+                            this@TambahMahasiswaActivity,
+                            R.layout.spinner_jurusan_item,
+                            namaJurusan
+                        ) {
+
+                            // Placeholder tidak bisa dipilih
+                            override fun isEnabled(position: Int): Boolean {
+                                return position != 0
+                            }
+
+                            // Tampilan Spinner saat tertutup
+                            override fun getView(
+                                position: Int,
+                                convertView: View?,
+                                parent: android.view.ViewGroup
+                            ): View {
+                                val view = super.getView(position, convertView, parent)
+                                view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                                return view
+                            }
+
+                            // Tampilan daftar saat Spinner dibuka
+                            override fun getDropDownView(
+                                position: Int,
+                                convertView: View?,
+                                parent: android.view.ViewGroup
+                            ): View {
+                                val view = super.getDropDownView(position, convertView, parent)
+
+                                view.background = getDrawable(R.drawable.bg_jurusan_dropdown)
+
+                                if (position == 0) {
+                                    view.alpha = 0.5f
+                                } else {
+                                    view.alpha = 1f
+                                }
+
+                                return view
+                            }
+                        }
+
+                        binding.spinnerJurusan.adapter = adapter
+
+
+                    } else {
+                        Toast.makeText(
+                            this@TambahMahasiswaActivity,
+                            "Data jurusan kosong",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+
+                } else {
+                    Toast.makeText(
+                        this@TambahMahasiswaActivity,
+                        "Gagal memuat jurusan: ${response.code()}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@TambahMahasiswaActivity,
+                    "Error: ${e.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
 
     private fun parseErrorMessage(response: Response<*>): String {
         return try {
@@ -36,6 +131,8 @@ class TambahMahasiswaActivity : AppCompatActivity() {
         binding = ActivityTambahMahasiswaBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        loadJurusan()
+
         supportActionBar?.title = "Tambah Mahasiswa"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
@@ -52,13 +149,20 @@ class TambahMahasiswaActivity : AppCompatActivity() {
     private fun simpan() {
         val nama = binding.etNama.text.toString().trim()
         val nim = binding.etNim.text.toString().trim()
-        val jurusanId = binding.etJurusanId.text.toString().trim()
+        val posisi = binding.spinnerJurusan.selectedItemPosition
+
+        if (posisi <= 0) {
+            Toast.makeText(this, "Lengkapi nama, NIM, dan Jurusan", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val jurusanId = daftarJurusan[posisi - 1].id
 
         // 1. Validasi client-side (sebelum request)
-        if (nama.isEmpty() || nim.isEmpty() || jurusanId.isEmpty()) {
+        if (nama.isEmpty() || nim.isEmpty()) {
             Toast.makeText(
                 this,
-                "Lengkapi nama, NIM, dan Jurusan ID",
+                "Lengkapi nama, NIM, dan Jurusan",
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -69,10 +173,10 @@ class TambahMahasiswaActivity : AppCompatActivity() {
             return
         }
 
-        if (jurusanId.toIntOrNull() == null) {
-            binding.etJurusanId.error = "Jurusan ID harus angka (cek tabel jurusan)"
-            return
-        }
+//        if (jurusanId.toIntOrNull() == null) {
+//            binding.etJurusanId.error = "Jurusan ID harus angka (cek tabel jurusan)"
+//            return
+//        }
 
         // Kunci tombol agar tidak double-click
         binding.btnSimpan.isEnabled = false
@@ -154,3 +258,4 @@ class TambahMahasiswaActivity : AppCompatActivity() {
         }
     }
 }
+
