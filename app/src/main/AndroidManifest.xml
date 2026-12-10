@@ -30,6 +30,12 @@
         <activity
             android:name=".TambahMahasiswaActivity"
             android:exported="false"
+            android:label="Tambah Mahasiswa"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".EditMahasiswaActivity"
+            android:exported="false"
+            android:label="Edit Mahasiswa"
             android:windowSoftInputMode="adjustResize" />
     </application>
 

@@ -19,6 +19,8 @@ import java.net.SocketTimeoutException
 import android.app.Activity
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
+import retrofit2.Response
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
@@ -34,6 +36,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val editLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) loadData()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -47,9 +55,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupRecyclerView() {
         // Klik item -> GET by ID untuk detail (persiapan PUT/DELETE di P12)
-        adapter = MahasiswaAdapter { mahasiswa ->
-            showDetail(mahasiswa.id)
-        }
+        adapter = MahasiswaAdapter (
+            onItemClick = { mahasiswa -> showDetail(mahasiswa.id) },
+            onEdit = { mahasiswa -> bukaEdit(mahasiswa) },
+            onHapus = { mahasiswa -> konfirmasiHapus(mahasiswa) }
+        )
 
         binding.tvMahasiswa.layoutManager = LinearLayoutManager(this)
         binding.tvMahasiswa.adapter = adapter
@@ -70,6 +80,75 @@ class MainActivity : AppCompatActivity() {
         binding.btnReset.setOnClickListener {
             binding.etSearch.text?.clear()
             loadData()
+        }
+    }
+
+    // P12: kirim data awal ke EditMahasiswaActivity
+    private fun bukaEdit(m: com.a2511500020.mahasiswa.model.Mahasiswa) {
+        val intent = Intent(this, EditMahasiswaActivity::class.java).apply {
+            putExtra(EditMahasiswaActivity.EXTRA_ID, m.id)
+            putExtra(EditMahasiswaActivity.EXTRA_NAMA, m.nama)
+            putExtra(EditMahasiswaActivity.EXTRA_NIM, m.nim)
+            putExtra(EditMahasiswaActivity.EXTRA_JURUSAN, m.jurusan)
+        }
+        editLauncher.launch(intent)
+    }
+
+    // P12: DELETE dengan konfirmasi
+    private fun konfirmasiHapus(m: com.a2511500020.mahasiswa.model.Mahasiswa) {
+        AlertDialog.Builder(this)
+            .setTitle("Hapus?")
+            .setMessage("Yakin hapus ${m.nama} (${m.nim})? Tindakan tidak bisa dibatalkan.")
+            .setPositiveButton("Hapus") { _, _ -> hapus(m.id) }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun hapus(id: String) {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiConfig.getApiService().deleteMahasiswa(id)
+                }
+
+                if (response.isSuccessful && response.body()?.status == true) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Dihapus",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    loadData()
+                } else {
+                    val code = response.code()
+                    val msg = if (response.body() != null) {
+                        response.body()?.message ?: response.message()
+                    } else {
+                        parseErrorMessage(response)
+                    }
+
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Gagal hapus ($code): $msg",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@MainActivity,
+                    "Gagal hapus (${e.localizedMessage})",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun parseErrorMessage(response: Response<*>): String {
+        return try {
+            val raw = response.errorBody()?.string()
+            if (raw.isNullOrEmpty()) return response.message()
+            JSONObject(raw).optString("message", response.message())
+        } catch (_: Exception) {
+            response.message()
         }
     }
 

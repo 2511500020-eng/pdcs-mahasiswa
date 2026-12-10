@@ -9,7 +9,8 @@ import retrofit2.http.GET
 import retrofit2.http.Query
 import retrofit2.http.POST
 import retrofit2.http.Body
-
+import retrofit2.http.DELETE
+import retrofit2.http.PUT
 
 interface ApiInterface {
     @GET("mahasiswa.php")
@@ -31,4 +32,15 @@ interface ApiInterface {
 
     @GET("jurusan.php")
     suspend fun getDaftarJurusan(): Response<JurusanResponse>
+
+    @PUT("mahasiswa.php")
+    suspend fun updateMahasiswa(
+        @Query("id") id: String,
+        @Body body: Map<String, String>
+    ): Response<MahasiswaPostResponse>
+
+    @DELETE("mahasiswa.php")
+    suspend fun deleteMahasiswa(
+        @Query("id") id: String
+    ): Response<MahasiswaPostResponse>
 }

@@ -8,27 +8,34 @@ import com.a2511500020.mahasiswa.model.Mahasiswa
 
 class MahasiswaAdapter(
     private var items: List<Mahasiswa> = emptyList(),
-    private val onItemClick: (Mahasiswa) -> Unit = {}
+    private val onItemClick: (Mahasiswa) -> Unit = {},
+    private val onEdit: (Mahasiswa) -> Unit = {},
+    private val onHapus: (Mahasiswa) -> Unit = {}
 ) : RecyclerView.Adapter<MahasiswaAdapter.ViewHolder>() {
 
     inner class ViewHolder(
         private val binding: ItemMahasiswaBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
-
-
-
         fun bind(m: Mahasiswa) {
             binding.tvNama.text = m.nama
             binding.tvNim.text = "NIM: ${m.nim}"
             binding.tvJurusan.text = m.jurusan
+
             binding.root.setOnClickListener { onItemClick(m) }
+            binding.btnEdit.setOnClickListener { onEdit(m) }
+            binding.btnHapus.setOnClickListener { onHapus(m) }
         }
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): ViewHolder {
         val binding = ItemMahasiswaBinding.inflate(
-            LayoutInflater.from(parent.context), parent, false
+            LayoutInflater.from(parent.context),
+            parent,
+            false
         )
         return ViewHolder(binding)
     }
