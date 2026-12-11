@@ -1,18 +1,20 @@
+
 package com.a2511500020.mahasiswa
 
 import android.os.Bundle
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.a2511500020.mahasiswa.api.ApiConfig
 import com.a2511500020.mahasiswa.databinding.ActivityEditMahasiswaBinding
+import com.a2511500020.mahasiswa.model.Jurusan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import retrofit2.HttpException
-import retrofit2.Response
 import org.json.JSONObject
+import retrofit2.Response
 import java.io.IOException
 import java.net.SocketTimeoutException
 
@@ -26,35 +28,24 @@ class EditMahasiswaActivity : AppCompatActivity() {
     }
 
     private lateinit var binding: ActivityEditMahasiswaBinding
-    private var mahasiswaId: String = ""
 
-    private fun parseErrorMessage(response: Response<*>): String {
-        return try {
-            val raw = response.errorBody()?.string()
-            if (raw.isNullOrEmpty()) return response.message()
-            JSONObject(raw).optString("message", response.message())
-        } catch (_: Exception) {
-            response.message()
-        }
-    }
+    private var mahasiswaId: String = ""
+    private var daftarJurusan: List<Jurusan> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         binding = ActivityEditMahasiswaBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         supportActionBar?.title = "Edit Mahasiswa"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        // Pre-fill dari Intent (dikirim MainActivity saat klik Edit)
         mahasiswaId = intent.getStringExtra(EXTRA_ID).orEmpty()
-        binding.tvIdInfo.text = "ID: $mahasiswaId"
 
+        binding.tvIdInfo.text = "ID: $mahasiswaId"
         binding.etNama.setText(intent.getStringExtra(EXTRA_NAMA).orEmpty())
         binding.etNim.setText(intent.getStringExtra(EXTRA_NIM).orEmpty())
-
-        // jurusan_id tidak dikembalikan server (hanya nama), jadi dikosongkan.
-        // User isi manual sesuai tabel jurusan; lihat catatan layout.
 
         if (mahasiswaId.isEmpty()) {
             Toast.makeText(this, "ID tidak valid", Toast.LENGTH_SHORT).show()
@@ -62,25 +53,129 @@ class EditMahasiswaActivity : AppCompatActivity() {
             return
         }
 
+        // Ambil daftar jurusan dan pilih jurusan lama
+        loadJurusan()
+
         binding.btnSimpan.setOnClickListener {
             update()
         }
     }
 
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
+    private fun loadJurusan() {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiConfig.getApiService().getDaftarJurusan()
+                }
+
+                if (response.isSuccessful) {
+                    daftarJurusan = response.body()?.data.orEmpty()
+
+                    if (daftarJurusan.isNotEmpty()) {
+
+                        val namaJurusan = listOf("Pilih Jurusan") +
+                                daftarJurusan.map { it.namaJurusan }
+
+                        val adapter = object : ArrayAdapter<String>(
+                            this@EditMahasiswaActivity,
+                            R.layout.spinner_jurusan_item,
+                            namaJurusan
+                        ) {
+
+                            override fun isEnabled(position: Int): Boolean {
+                                return position != 0
+                            }
+
+                            override fun getView(
+                                position: Int,
+                                convertView: View?,
+                                parent: android.view.ViewGroup
+                            ): View {
+                                val view = super.getView(
+                                    position,
+                                    convertView,
+                                    parent
+                                )
+
+                                view.setBackgroundColor(
+                                    android.graphics.Color.TRANSPARENT
+                                )
+
+                                return view
+                            }
+
+                            override fun getDropDownView(
+                                position: Int,
+                                convertView: View?,
+                                parent: android.view.ViewGroup
+                            ): View {
+                                val view = super.getDropDownView(
+                                    position,
+                                    convertView,
+                                    parent
+                                )
+
+                                view.background =
+                                    getDrawable(R.drawable.bg_jurusan_dropdown)
+
+                                view.alpha = if (position == 0) 0.5f else 1f
+
+                                return view
+                            }
+                        }
+
+                        binding.spinnerJurusan.adapter = adapter
+
+                        // Ambil jurusan_id lama dari Intent
+                        val jurusanIdLama = intent
+                            .getStringExtra(EXTRA_JURUSAN)
+                            .orEmpty()
+
+                        // Cari posisi jurusan berdasarkan ID
+                        val posisi = daftarJurusan.indexOfFirst {
+                            it.id == jurusanIdLama
+                        }
+
+                        // +1 karena posisi 0 adalah placeholder
+                        if (posisi >= 0) {
+                            binding.spinnerJurusan.setSelection(posisi + 1)
+                        }
+
+                    } else {
+                        Toast.makeText(
+                            this@EditMahasiswaActivity,
+                            "Data jurusan kosong",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+
+                } else {
+                    Toast.makeText(
+                        this@EditMahasiswaActivity,
+                        "Gagal memuat jurusan: ${response.code()}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@EditMahasiswaActivity,
+                    "Error: ${e.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
     }
 
     private fun update() {
         val nama = binding.etNama.text.toString().trim()
         val nim = binding.etNim.text.toString().trim()
-        val jurusanId = binding.etJurusanId.text.toString().trim()
+        val posisi = binding.spinnerJurusan.selectedItemPosition
 
-        if (nama.isEmpty() || nim.isEmpty() || jurusanId.isEmpty()) {
+        if (nama.isEmpty() || nim.isEmpty() || posisi <= 0) {
             Toast.makeText(
                 this,
-                "Lengkapi nama, NIM, dan Jurusan ID",
+                "Lengkapi nama, NIM, dan Jurusan",
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -91,10 +186,8 @@ class EditMahasiswaActivity : AppCompatActivity() {
             return
         }
 
-        if (jurusanId.toIntOrNull() == null) {
-            binding.etJurusanId.error = "Jurusan ID harus angka"
-            return
-        }
+        // Ambil ID jurusan dari item Spinner yang dipilih
+        val jurusanId = daftarJurusan[posisi - 1].id
 
         binding.btnSimpan.isEnabled = false
         binding.btnSimpan.text = "Mengupdate..."
@@ -109,7 +202,8 @@ class EditMahasiswaActivity : AppCompatActivity() {
                 )
 
                 val response = withContext(Dispatchers.IO) {
-                    ApiConfig.getApiService().updateMahasiswa(mahasiswaId, body)
+                    ApiConfig.getApiService()
+                        .updateMahasiswa(mahasiswaId, body)
                 }
 
                 if (response.isSuccessful && response.body()?.status == true) {
@@ -121,8 +215,10 @@ class EditMahasiswaActivity : AppCompatActivity() {
 
                     setResult(RESULT_OK)
                     finish()
+
                 } else {
                     val code = response.code()
+
                     val msg = if (response.body() != null) {
                         response.body()?.message ?: response.message()
                     } else {
@@ -135,35 +231,50 @@ class EditMahasiswaActivity : AppCompatActivity() {
                         Toast.LENGTH_LONG
                     ).show()
                 }
+
             } catch (e: SocketTimeoutException) {
                 Toast.makeText(
                     this@EditMahasiswaActivity,
                     "Timeout — periksa IP & port",
                     Toast.LENGTH_LONG
                 ).show()
+
             } catch (e: IOException) {
                 Toast.makeText(
                     this@EditMahasiswaActivity,
                     "Gagal terhubung (${e.localizedMessage})",
                     Toast.LENGTH_LONG
                 ).show()
-            } catch (e: HttpException) {
-                Toast.makeText(
-                    this@EditMahasiswaActivity,
-                    "Kesalahan HTTP (${e.code()})",
-                    Toast.LENGTH_LONG
-                ).show()
+
             } catch (e: Exception) {
                 Toast.makeText(
                     this@EditMahasiswaActivity,
                     "Terjadi kesalahan (${e.localizedMessage})",
                     Toast.LENGTH_LONG
                 ).show()
+
             } finally {
                 binding.btnSimpan.isEnabled = true
                 binding.btnSimpan.text = "UPDATE"
                 binding.progressBar.visibility = View.GONE
             }
         }
+    }
+
+    private fun parseErrorMessage(response: Response<*>): String {
+        return try {
+            val raw = response.errorBody()?.string()
+
+            if (raw.isNullOrEmpty()) return response.message()
+
+            JSONObject(raw).optString("message", response.message())
+        } catch (e: Exception) {
+            response.message()
+        }
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
     }
 }

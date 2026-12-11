@@ -1,8 +1,12 @@
+
 package com.a2511500020.mahasiswa
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -13,14 +17,11 @@ import com.a2511500020.mahasiswa.databinding.ActivityMainBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import retrofit2.HttpException
+import retrofit2.Response
 import java.io.IOException
 import java.net.SocketTimeoutException
-import android.app.Activity
-import android.content.Intent
-import androidx.activity.result.contract.ActivityResultContracts
-import retrofit2.Response
-import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
@@ -55,7 +56,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupRecyclerView() {
         // Klik item -> GET by ID untuk detail (persiapan PUT/DELETE di P12)
-        adapter = MahasiswaAdapter (
+        adapter = MahasiswaAdapter(
             onItemClick = { mahasiswa -> showDetail(mahasiswa.id) },
             onEdit = { mahasiswa -> bukaEdit(mahasiswa) },
             onHapus = { mahasiswa -> konfirmasiHapus(mahasiswa) }
@@ -89,8 +90,9 @@ class MainActivity : AppCompatActivity() {
             putExtra(EditMahasiswaActivity.EXTRA_ID, m.id)
             putExtra(EditMahasiswaActivity.EXTRA_NAMA, m.nama)
             putExtra(EditMahasiswaActivity.EXTRA_NIM, m.nim)
-            putExtra(EditMahasiswaActivity.EXTRA_JURUSAN, m.jurusan)
+            putExtra(EditMahasiswaActivity.EXTRA_JURUSAN, m.jurusan_id)
         }
+
         editLauncher.launch(intent)
     }
 
@@ -99,7 +101,9 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle("Hapus?")
             .setMessage("Yakin hapus ${m.nama} (${m.nim})? Tindakan tidak bisa dibatalkan.")
-            .setPositiveButton("Hapus") { _, _ -> hapus(m.id) }
+            .setPositiveButton("Hapus") { _, _ ->
+                hapus(m.id)
+            }
             .setNegativeButton("Batal", null)
             .show()
     }
@@ -117,9 +121,11 @@ class MainActivity : AppCompatActivity() {
                         "Dihapus",
                         Toast.LENGTH_SHORT
                     ).show()
+
                     loadData()
                 } else {
                     val code = response.code()
+
                     val msg = if (response.body() != null) {
                         response.body()?.message ?: response.message()
                     } else {
@@ -132,6 +138,7 @@ class MainActivity : AppCompatActivity() {
                         Toast.LENGTH_LONG
                     ).show()
                 }
+
             } catch (e: Exception) {
                 Toast.makeText(
                     this@MainActivity,
@@ -139,16 +146,6 @@ class MainActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG
                 ).show()
             }
-        }
-    }
-
-    private fun parseErrorMessage(response: Response<*>): String {
-        return try {
-            val raw = response.errorBody()?.string()
-            if (raw.isNullOrEmpty()) return response.message()
-            JSONObject(raw).optString("message", response.message())
-        } catch (_: Exception) {
-            response.message()
         }
     }
 
@@ -265,6 +262,18 @@ class MainActivity : AppCompatActivity() {
                     Toast.LENGTH_SHORT
                 ).show()
             }
+        }
+    }
+
+    private fun parseErrorMessage(response: Response<*>): String {
+        return try {
+            val raw = response.errorBody()?.string()
+
+            if (raw.isNullOrEmpty()) return response.message()
+
+            JSONObject(raw).optString("message", response.message())
+        } catch (_: Exception) {
+            response.message()
         }
     }
 }

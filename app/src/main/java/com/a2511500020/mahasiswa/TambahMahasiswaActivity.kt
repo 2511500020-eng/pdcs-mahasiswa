@@ -1,22 +1,23 @@
+
 package com.a2511500020.mahasiswa
 
 import android.os.Bundle
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.a2511500020.mahasiswa.api.ApiConfig
 import com.a2511500020.mahasiswa.databinding.ActivityTambahMahasiswaBinding
+import com.a2511500020.mahasiswa.model.Jurusan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import retrofit2.HttpException
+import retrofit2.Response
 import java.io.IOException
 import java.net.SocketTimeoutException
-import retrofit2.Response
-import android.widget.ArrayAdapter
-import com.a2511500020.mahasiswa.model.Jurusan
 
 class TambahMahasiswaActivity : AppCompatActivity() {
 
@@ -24,6 +25,21 @@ class TambahMahasiswaActivity : AppCompatActivity() {
 
     private var daftarJurusan: List<Jurusan> = emptyList()
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        binding = ActivityTambahMahasiswaBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        loadJurusan()
+
+        supportActionBar?.title = "Tambah Mahasiswa"
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        binding.btnSimpan.setOnClickListener {
+            simpan()
+        }
+    }
 
     private fun loadJurusan() {
         lifecycleScope.launch {
@@ -88,7 +104,6 @@ class TambahMahasiswaActivity : AppCompatActivity() {
 
                         binding.spinnerJurusan.adapter = adapter
 
-
                     } else {
                         Toast.makeText(
                             this@TambahMahasiswaActivity,
@@ -115,44 +130,17 @@ class TambahMahasiswaActivity : AppCompatActivity() {
         }
     }
 
-    private fun parseErrorMessage(response: Response<*>): String {
-        return try {
-            val row = response.errorBody()?.string()
-            if (row.isNullOrEmpty()) return response.message()
-            JSONObject(row).optString("message", response.message())
-        } catch (e : Exception) {
-            response.message()
-        }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        binding = ActivityTambahMahasiswaBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        loadJurusan()
-
-        supportActionBar?.title = "Tambah Mahasiswa"
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
-
-        binding.btnSimpan.setOnClickListener {
-            simpan()
-        }
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
-    }
-
     private fun simpan() {
         val nama = binding.etNama.text.toString().trim()
         val nim = binding.etNim.text.toString().trim()
         val posisi = binding.spinnerJurusan.selectedItemPosition
 
         if (posisi <= 0) {
-            Toast.makeText(this, "Lengkapi nama, NIM, dan Jurusan", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "Lengkapi nama, NIM, dan Jurusan",
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
 
@@ -205,6 +193,7 @@ class TambahMahasiswaActivity : AppCompatActivity() {
 
                     setResult(RESULT_OK) // Pemicu refresh di MainActivity
                     finish()
+
                 } else {
                     // Gagal, kembalikan code dan pesan dari server
                     val code = response.code()
@@ -257,5 +246,19 @@ class TambahMahasiswaActivity : AppCompatActivity() {
             }
         }
     }
-}
 
+    private fun parseErrorMessage(response: Response<*>): String {
+        return try {
+            val row = response.errorBody()?.string()
+            if (row.isNullOrEmpty()) return response.message()
+            JSONObject(row).optString("message", response.message())
+        } catch (e: Exception) {
+            response.message()
+        }
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+}

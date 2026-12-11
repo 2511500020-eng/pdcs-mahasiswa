@@ -23,6 +23,9 @@ data class Mahasiswa(
     @SerializedName("nama")
     val nama: String,
 
+    @SerializedName("jurusan_id")
+    val jurusan_id: String,
+
     @SerializedName("jurusan")
     val jurusan: String
 )
@@ -39,7 +42,7 @@ data class MahasiswaDetailResponse(
     val data: Mahasiswa? = null
 )
 
-// Untuk POST: data = {"id": ^^...}, bukan list
+// Untuk POST: data = {"id": ...}, bukan list
 data class MahasiswaPostResponse(
     @SerializedName("status")
     val status: Boolean,
